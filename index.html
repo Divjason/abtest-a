@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Event Popup</title>
+    <style>
+      :root {
+        /* 사이즈 */
+        --w: 600px;
+        --h: 700px;
+
+        /* 배경(이미지 넣고 싶으면 url로 교체) */
+        --bg-url: none; /* 예: url('theater.jpg') */
+        --bg-1: radial-gradient(
+            1200px 700px at 20% 80%,
+            rgba(255, 120, 70, 0.35),
+            transparent 60%
+          ),
+          radial-gradient(
+            900px 600px at 75% 25%,
+            rgba(255, 255, 255, 0.08),
+            transparent 55%
+          ),
+          linear-gradient(
+            135deg,
+            rgba(0, 0, 0, 0.92),
+            rgba(10, 10, 12, 0.88) 40%,
+            rgba(0, 0, 0, 0.96)
+          );
+
+        /* 글래스 카드 */
+        --glass: rgba(18, 18, 22, 0.55);
+        --glass-2: rgba(22, 22, 28, 0.35);
+        --stroke: rgba(255, 255, 255, 0.14);
+
+        /* 포인트 컬러(녹색 대신 골드/브론즈) */
+        --accent: #d9c07a; /* 텍스트용 골드 */
+        --accent-2: #f2e6b6; /* 하이라이트 */
+        --accent-deep: #7a5a1f; /* 딥 브론즈 */
+
+        /* 버튼 그라디언트(샴페인 골드/브론즈 톤) */
+        --btn-g1: #f3e7bb;
+        --btn-g2: #d7bf76;
+        --btn-g3: #9a6f2a;
+
+        /* 그림자 */
+        --shadow: 0 30px 70px rgba(0, 0, 0, 0.55);
+        --shadow-2: 0 18px 40px rgba(0, 0, 0, 0.45);
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: grid;
+        place-items: center;
+        background: #0b0b0e;
+        font-family: ui-sans-serif, system-ui, -apple-system,
+          "Apple SD Gothic Neo", "Noto Sans KR", "Segoe UI", Roboto, Helvetica,
+          Arial, sans-serif;
+        color: #fff;
+      }
+
+      /* === POPUP STAGE (600x700) === */
+      .stage {
+        width: var(--w);
+        height: var(--h);
+        position: relative;
+        border-radius: 22px;
+        overflow: hidden;
+        box-shadow: var(--shadow);
+        isolation: isolate;
+        background:
+        /* 실제 이미지가 있으면 그 위에 오버레이 */ var(
+            --bg-url
+          ),
+          var(--bg-1);
+        background-size: cover;
+        background-position: center;
+      }
+
+      /* 배경 비네팅 + 상단 빛줄기 느낌 */
+      .stage::before {
+        content: "";
+        position: absolute;
+        inset: -40px;
+        background: radial-gradient(
+            800px 420px at 25% 30%,
+            rgba(255, 255, 255, 0.08),
+            transparent 55%
+          ),
+          radial-gradient(
+            600px 380px at 60% 45%,
+            rgba(255, 230, 160, 0.1),
+            transparent 60%
+          ),
+          linear-gradient(
+            to bottom,
+            rgba(0, 0, 0, 0.35),
+            rgba(0, 0, 0, 0.55) 55%,
+            rgba(0, 0, 0, 0.7)
+          );
+        filter: blur(0px);
+        opacity: 0.95;
+        z-index: 0;
+      }
+
+      /* 보케/입자 */
+      .bokeh {
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        pointer-events: none;
+        background: radial-gradient(
+            10px 10px at 10% 15%,
+            rgba(255, 255, 255, 0.22),
+            transparent 60%
+          ),
+          radial-gradient(
+            14px 14px at 18% 22%,
+            rgba(255, 220, 160, 0.18),
+            transparent 60%
+          ),
+          radial-gradient(
+            9px 9px at 72% 18%,
+            rgba(255, 255, 255, 0.18),
+            transparent 60%
+          ),
+          radial-gradient(
+            16px 16px at 82% 28%,
+            rgba(255, 200, 120, 0.16),
+            transparent 60%
+          ),
+          radial-gradient(
+            11px 11px at 40% 55%,
+            rgba(255, 255, 255, 0.12),
+            transparent 60%
+          ),
+          radial-gradient(
+            18px 18px at 65% 62%,
+            rgba(255, 190, 110, 0.12),
+            transparent 60%
+          ),
+          radial-gradient(
+            8px 8px at 88% 55%,
+            rgba(255, 255, 255, 0.12),
+            transparent 60%
+          );
+        mix-blend-mode: screen;
+        opacity: 0.7;
+        filter: blur(0.2px);
+      }
+
+      /* 상단 닫기 X */
+      .close-top {
+        position: absolute;
+        top: 18px;
+        right: 18px;
+        width: 44px;
+        height: 44px;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: rgba(10, 10, 12, 0.35);
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+        display: grid;
+        place-items: center;
+        z-index: 3;
+        cursor: pointer;
+        transition: transform 0.15s ease, background 0.15s ease;
+      }
+      .close-top:hover {
+        transform: scale(1.03);
+        background: rgba(255, 255, 255, 0.06);
+      }
+      .close-top::before,
+      .close-top::after {
+        content: "";
+        width: 18px;
+        height: 2px;
+        background: rgba(255, 255, 255, 0.85);
+        position: absolute;
+        border-radius: 2px;
+      }
+      .close-top::before {
+        transform: rotate(45deg);
+      }
+      .close-top::after {
+        transform: rotate(-45deg);
+      }
+
+      /* 상단 타이틀 (큰 글자) */
+      .hero-title {
+        position: absolute;
+        left: 34px;
+        top: 70px;
+        z-index: 2;
+        text-shadow: 0 8px 22px rgba(0, 0, 0, 0.65);
+        letter-spacing: -0.8px;
+        transform: skewX(-8deg);
+      }
+      .hero-title .line1 {
+        font-size: 42px;
+        font-weight: 900;
+        opacity: 0.95;
+      }
+      .hero-title .line2 {
+        font-size: 46px;
+        font-weight: 950;
+        margin-top: 6px;
+        opacity: 0.98;
+      }
+
+      /* === MODAL CARD === */
+      .card {
+        position: absolute;
+        left: 50%;
+        top: 345px;
+        transform: translate(-50%, -50%);
+        width: 520px;
+        padding: 26px 26px 22px;
+        border-radius: 22px;
+        background: linear-gradient(
+          180deg,
+          var(--glass),
+          rgba(12, 12, 16, 0.44)
+        );
+        border: 1px solid var(--stroke);
+        box-shadow: var(--shadow-2);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        z-index: 2;
+        overflow: hidden;
+      }
+
+      /* 카드 내부 라이트 스윕 */
+      .card::before {
+        content: "";
+        position: absolute;
+        inset: -80px;
+        background: radial-gradient(
+            320px 220px at 15% 15%,
+            rgba(255, 255, 255, 0.14),
+            transparent 60%
+          ),
+          radial-gradient(
+            420px 300px at 85% 30%,
+            rgba(255, 220, 160, 0.12),
+            transparent 65%
+          ),
+          linear-gradient(135deg, rgba(255, 255, 255, 0.08), transparent 40%);
+        transform: rotate(6deg);
+        opacity: 0.75;
+        pointer-events: none;
+      }
+
+      .card-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        position: relative;
+        z-index: 1;
+      }
+
+      .pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 14px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        font-weight: 700;
+        font-size: 15px;
+        color: rgba(255, 255, 255, 0.88);
+      }
+
+      /* 왼쪽 pill 아이콘(네모 2개 느낌) */
+      .pill .ico {
+        width: 18px;
+        height: 18px;
+        display: inline-block;
+        border-radius: 5px;
+        position: relative;
+        background: linear-gradient(
+          180deg,
+          rgba(242, 230, 182, 0.95),
+          rgba(215, 191, 118, 0.75)
+        );
+        box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+      }
+      .pill .ico::after {
+        content: "";
+        position: absolute;
+        inset: 4px;
+        border-radius: 3px;
+        background: linear-gradient(
+          180deg,
+          rgba(10, 10, 12, 0.35),
+          rgba(10, 10, 12, 0)
+        );
+        border: 1px solid rgba(0, 0, 0, 0.25);
+      }
+
+      /* 카드 우측 닫기 X */
+      .close-in {
+        width: 34px;
+        height: 34px;
+        border-radius: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        background: rgba(0, 0, 0, 0.18);
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+        transition: transform 0.15s ease;
+      }
+      .close-in:hover {
+        transform: scale(1.04);
+      }
+      .close-in span {
+        position: relative;
+        width: 16px;
+        height: 16px;
+        display: block;
+      }
+      .close-in span::before,
+      .close-in span::after {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 7px;
+        width: 16px;
+        height: 2px;
+        background: rgba(255, 255, 255, 0.85);
+        border-radius: 2px;
+      }
+      .close-in span::before {
+        transform: rotate(45deg);
+      }
+      .close-in span::after {
+        transform: rotate(-45deg);
+      }
+
+      /* 헤드라인 */
+      .headline {
+        position: relative;
+        z-index: 1;
+        margin: 18px 0 10px;
+        text-align: center;
+        font-weight: 950;
+        letter-spacing: -1.2px;
+        line-height: 1.08;
+        transform: skewX(-8deg);
+        text-shadow: 0 10px 22px rgba(0, 0, 0, 0.55);
+      }
+      .headline .gold {
+        color: var(--accent);
+        text-shadow: 0 10px 24px rgba(0, 0, 0, 0.62);
+      }
+      .headline .white {
+        color: rgba(255, 255, 255, 0.95);
+      }
+      .headline .big {
+        font-size: 56px;
+      }
+      .headline .big2 {
+        font-size: 54px;
+      }
+
+      /* 오른쪽 “10명” pill */
+      .pill-right {
+        position: absolute;
+        right: 22px;
+        top: 120px;
+        z-index: 2;
+        padding: 10px 14px;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.14);
+        font-weight: 800;
+        color: rgba(255, 255, 255, 0.88);
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        backdrop-filter: blur(10px);
+        -webkit-backdrop-filter: blur(10px);
+      }
+      .pill-right .dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 999px;
+        background: radial-gradient(
+          circle at 30% 30%,
+          #ffe9b0,
+          #caa04e 65%,
+          #6a4a18
+        );
+        box-shadow: 0 6px 18px rgba(255, 220, 160, 0.22);
+      }
+
+      /* 설명 */
+      .desc {
+        position: relative;
+        z-index: 1;
+        margin: 6px auto 18px;
+        width: 92%;
+        text-align: center;
+        color: rgba(255, 255, 255, 0.78);
+        font-weight: 650;
+        font-size: 18px;
+        line-height: 1.45;
+        text-shadow: 0 8px 18px rgba(0, 0, 0, 0.45);
+      }
+      .desc small {
+        display: block;
+        margin-top: 6px;
+        color: rgba(255, 255, 255, 0.58);
+        font-weight: 600;
+        font-size: 14px;
+      }
+
+      /* === 버튼(새 톤앤매너) === */
+      .cta {
+        position: relative;
+        z-index: 1;
+        margin: 0 auto;
+        width: 86%;
+        height: 78px;
+        border: none;
+        border-radius: 18px;
+        cursor: pointer;
+
+        /* 핵심: “진짜 같은” 버튼 질감 */
+        background:
+        /* 상단 하이라이트 띠 */ linear-gradient(
+            180deg,
+            rgba(255, 255, 255, 0.35),
+            rgba(255, 255, 255, 0) 40%
+          ),
+          /* 바디 그라디언트 */
+            linear-gradient(
+              135deg,
+              var(--btn-g1),
+              var(--btn-g2) 45%,
+              var(--btn-g3)
+            );
+        box-shadow: 0 18px 34px rgba(0, 0, 0, 0.45),
+          0 10px 26px rgba(255, 220, 160, 0.1),
+          inset 0 1px 0 rgba(255, 255, 255, 0.55),
+          inset 0 -10px 18px rgba(0, 0, 0, 0.25);
+        outline: 1px solid rgba(255, 255, 255, 0.18);
+        color: #1b1408;
+        font-weight: 950;
+        font-size: 28px;
+        letter-spacing: -1px;
+        text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35);
+        transition: transform 0.12s ease, filter 0.12s ease;
+      }
+      .cta:hover {
+        transform: translateY(-1px);
+        filter: brightness(1.03) saturate(1.05);
+      }
+      .cta:active {
+        transform: translateY(1px);
+        filter: brightness(0.98);
+      }
+
+      /* 버튼 내부 윤곽(더 “입체”) */
+      .cta::after {
+        content: "";
+        position: absolute;
+        inset: 8px;
+        border-radius: 14px;
+        border: 1px solid rgba(60, 40, 10, 0.25);
+        box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
+        pointer-events: none;
+      }
+
+      /* 하단 보조 텍스트 */
+      .meta {
+        position: relative;
+        z-index: 1;
+        margin-top: 14px;
+        text-align: center;
+        color: rgba(255, 255, 255, 0.64);
+        font-weight: 700;
+        letter-spacing: -0.2px;
+      }
+      .meta .em {
+        color: rgba(255, 255, 255, 0.82);
+        font-weight: 900;
+      }
+      .footnote {
+        position: relative;
+        z-index: 1;
+        margin-top: 10px;
+        text-align: center;
+        color: rgba(255, 255, 255, 0.45);
+        font-size: 13px;
+        font-weight: 650;
+      }
+
+      /* 바깥쪽(페이지 느낌) 중앙 정렬 */
+      .wrap {
+        width: var(--w);
+        height: var(--h);
+        display: grid;
+        place-items: center;
+      }
+
+      /* 접근성: 텍스트 선명도 */
+      @media (prefers-reduced-motion: reduce) {
+        .close-top,
+        .close-in,
+        .cta {
+          transition: none;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <section
+        class="stage"
+        role="dialog"
+        aria-modal="true"
+        aria-label="이벤트 팝업"
+      >
+        <button class="close-top" aria-label="닫기"></button>
+
+        <div class="bokeh"></div>
+
+        <div class="hero-title">
+          <div class="line1">FLIM.I (필름아이)</div>
+          <div class="line2">홈페이지 런칭 이벤트</div>
+        </div>
+
+        <div class="card">
+          <div class="card-top">
+            <div class="pill">
+              <span class="ico" aria-hidden="true"></span>
+              <span>영화 예매권 응모!</span>
+            </div>
+            <button class="close-in" aria-label="닫기">
+              <span aria-hidden="true"></span>
+            </button>
+          </div>
+
+          <div class="pill-right">
+            <span class="dot" aria-hidden="true"></span>
+            <span>10명 추첨</span>
+          </div>
+
+          <div class="headline">
+            <div class="big">
+              <span class="gold">영화 예매권</span>
+              <span class="white">응모</span>
+            </div>
+            <div class="big2"><span class="white">이벤트</span></div>
+          </div>
+
+          <div class="desc">
+            참여자 중 10명을 추첨하여 CGV 영화 예매권 2매를 드립니다.
+            <small
+              >(*응모 참여는 로그인/회원정보 기반으로 진행될 수 있어요)</small
+            >
+          </div>
+
+          <button class="cta">지금 투표하고 응모하기</button>
+
+          <div class="meta">
+            총 <span class="em">30</span>조립 · 결과 발표
+            <span class="em">1/10</span>
+          </div>
+          <div class="footnote">
+            ※ 30조 참여 · 경품 이벤트 1/10 · 이메일 발송
+          </div>
+        </div>
+      </section>
+    </div>
+  </body>
+</html>
